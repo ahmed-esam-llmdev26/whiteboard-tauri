@@ -146,11 +146,15 @@ jobs:
         shell: pwsh
         run: |
           $exe = (Get-ChildItem -Recurse llama -Filter llama-cli.exe | Select-Object -First 1).FullName
+          & $exe --version 2>&1 | Out-File -Encoding utf8 version.txt
+          Get-Content version.txt | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
           $t0 = Get-Date
-          & $exe -m model.gguf -f prompt.txt -n 512 --temp 0.2 --top-p 0.9 --no-display-prompt -no-cnv 2>&1 | Out-File -Encoding utf8 out.txt
+          & $exe -m model.gguf -f prompt.txt -n 512 --temp 0.2 --top-p 0.9 --no-display-prompt 2>&1 | Out-File -Encoding utf8 out.txt
+          $code = $LASTEXITCODE
           $secs = [math]::Round(((Get-Date) - $t0).TotalSeconds, 1)
           "SECONDS=$secs" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
-          Get-Content out.txt -Tail 20
+          Get-Content out.txt -Tail 25 | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+          if ($code -ne 0) { throw "llama-cli exited with $code" }
 
       - name: Score the lesson
         shell: pwsh
