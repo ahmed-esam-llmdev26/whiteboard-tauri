@@ -1,0 +1,95 @@
+/* Design tokens.
+ *
+ * The chrome numbers come from Microsoft's own Whiteboard screenshots, measured at their
+ * pixel scale and mapped to a 1440 x 900 window (see PARITY.md for the measurements and the
+ * error bars). Colours are Fluent's neutral and brand ramps, sampled from those screenshots.
+ */
+:root {
+    /* ink */
+    --wb-ink: #1b1b1b;
+    --wb-ink-2: #605e5c;
+    --wb-ink-3: #8a8886;
+    --wb-ink-disabled: #a19f9d;
+
+    /* surfaces */
+    --wb-surface: #ffffff;
+    --wb-canvas: #faf9f8;
+    --wb-hairline: #e8e6e4;
+    --wb-hover: #f3f2f1;
+    --wb-pressed: #edebe9;
+    --wb-accent: #0f6cbd;
+    --wb-accent-soft: #e8f1fb;
+    --wb-accent-pressed: #d3e6f8;
+    --wb-danger: #c4314b;
+
+    /* elevation: Fluent depth 4 for menus, depth 8 for dialogs */
+    --wb-shadow: 0 1.6px 3.6px rgba(0, 0, 0, 0.13), 0 0.3px 0.9px rgba(0, 0, 0, 0.11);
+    --wb-shadow-lg: 0 6.4px 14.4px rgba(0, 0, 0, 0.13), 0 1.2px 3.6px rgba(0, 0, 0, 0.11);
+
+    /* shape */
+    --wb-radius: 8px;
+    --wb-radius-sm: 4px;
+    --wb-radius-pill: 999px;
+
+    /* chrome sizes, measured from the reference screenshots */
+    --wb-topbar: 42px;
+    --wb-rail: 40px;
+    --wb-control: 32px;
+    --wb-gap: 4px;
+
+    /* type ramp */
+    --wb-font: "Segoe UI", "Segoe UI Variable Text", "Segoe UI Web (West European)", system-ui, -apple-system, sans-serif;
+    --wb-text-caption: 12px;
+    --wb-text-body: 14px;
+    --wb-text-subtitle: 16px;
+    --wb-text-title: 20px;
+    --wb-leading-caption: 16px;
+    --wb-leading-body: 20px;
+    --wb-leading-subtitle: 22px;
+
+    /* motion: Fluent's standard curve, short enough to feel instant */
+    --wb-ease: cubic-bezier(0.33, 0, 0.67, 1);
+    --wb-fast: 100ms;
+    --wb-move: 150ms;
+}
+
+* { box-sizing: border-box; }
+
+html, body, #root {
+    height: 100%;
+    margin: 0;
+}
+
+body {
+    font-family: var(--wb-font);
+    color: var(--wb-ink);
+    background: var(--wb-canvas);
+    font-size: var(--wb-text-body);
+    line-height: var(--wb-leading-body);
+    -webkit-font-smoothing: antialiased;
+    overscroll-behavior: none;
+}
+
+button {
+    font-family: inherit;
+    font-size: inherit;
+    color: inherit;
+    background: none;
+    border: 0;
+    padding: 0;
+    cursor: pointer;
+}
+
+button:disabled { cursor: default; color: var(--wb-ink-disabled); }
+
+/* One focus treatment for the whole app, keyboard only. */
+:focus { outline: none; }
+:focus-visible {
+    outline: 2px solid var(--wb-accent);
+    outline-offset: 1px;
+    border-radius: var(--wb-radius-sm);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    * { transition-duration: 1ms !important; animation-duration: 1ms !important; }
+}

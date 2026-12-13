@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="420" viewBox="0 0 900 420" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+  <rect width="900" height="420" fill="#ffffff"/>
+  <text x="24" y="36" font-size="17" font-weight="600" fill="#1f2933">How a stroke reaches the screen</text>
+
+  <rect x="24" y="64" width="240" height="150" rx="10" fill="#f5f7fa" stroke="#c9d2dc"/>
+  <text x="40" y="90" font-size="13" font-weight="600" fill="#1f2933">Canvas stage (React)</text>
+  <text x="40" y="112" font-size="12" fill="#52606d">pointer events, coalesced samples</text>
+  <text x="40" y="132" font-size="12" fill="#52606d">perfect-freehand outline</text>
+  <text x="40" y="152" font-size="12" fill="#52606d">live stroke on its own layer</text>
+  <text x="40" y="172" font-size="12" fill="#52606d">cached board bitmap</text>
+  <text x="40" y="192" font-size="12" fill="#52606d">DPR-aware draw</text>
+
+  <rect x="330" y="64" width="240" height="150" rx="10" fill="#f5f7fa" stroke="#c9d2dc"/>
+  <text x="346" y="90" font-size="13" font-weight="600" fill="#1f2933">Board store</text>
+  <text x="346" y="112" font-size="12" fill="#52606d">objects in board coordinates</text>
+  <text x="346" y="132" font-size="12" fill="#52606d">undo / redo change log</text>
+  <text x="346" y="152" font-size="12" fill="#52606d">version history (30 snapshots)</text>
+  <text x="346" y="172" font-size="12" fill="#52606d">autosave after 700 ms idle</text>
+  <text x="346" y="192" font-size="12" fill="#52606d">IndexedDB, no server</text>
+
+  <rect x="636" y="64" width="240" height="150" rx="10" fill="#f5f7fa" stroke="#c9d2dc"/>
+  <text x="652" y="90" font-size="13" font-weight="600" fill="#1f2933">Export and import</text>
+  <text x="652" y="112" font-size="12" fill="#52606d">PNG, SVG, PDF (pdfjs render)</text>
+  <text x="652" y="132" font-size="12" fill="#52606d">image, PDF page import</text>
+  <text x="652" y="152" font-size="12" fill="#52606d">WebM recording</text>
+  <text x="652" y="172" font-size="12" fill="#52606d">voice notes (MediaRecorder)</text>
+  <text x="652" y="192" font-size="12" fill="#52606d">speech synthesis</text>
+
+  <rect x="24" y="264" width="852" height="120" rx="10" fill="#eef4fb" stroke="#b9cfe8"/>
+  <text x="40" y="290" font-size="13" font-weight="600" fill="#1f2933">Electron main process (desktop build only)</text>
+  <text x="40" y="314" font-size="12" fill="#52606d">BrowserWindow loads the built dist/ from disk · preload bridge exposes a small, typed API</text>
+  <text x="40" y="336" font-size="12" fill="#52606d">Windows Ink: strokes go to ink-recognize.ps1 through PowerShell and come back as text, offline</text>
+  <text x="40" y="358" font-size="12" fill="#52606d">No network calls at runtime: every board, recording and voice note stays in the local profile</text>
+
+  <line x1="264" y1="139" x2="330" y2="139" stroke="#8b98a5" stroke-width="2"/>
+  <polygon points="330,139 322,135 322,143" fill="#8b98a5"/>
+  <line x1="570" y1="139" x2="636" y2="139" stroke="#8b98a5" stroke-width="2"/>
+  <polygon points="636,139 628,135 628,143" fill="#8b98a5"/>
+  <line x1="450" y1="214" x2="450" y2="264" stroke="#8b98a5" stroke-width="2" stroke-dasharray="4 4"/>
+</svg>

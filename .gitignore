@@ -1,0 +1,9 @@
+node_modules/
+dist/
+release/
+desktop/dist/
+src-tauri/target/
+src-tauri/gen/
+tsconfig.tsbuildinfo
+*.log
+.DS_Store

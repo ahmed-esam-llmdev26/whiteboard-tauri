@@ -1,0 +1,14 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Permissions the whiteboard window needs",
+  "windows": ["main"],
+  "permissions": [
+    "core:default",
+    "core:window:allow-print",
+    "dialog:default",
+    "fs:default",
+    "fs:allow-write-file",
+    "clipboard-manager:allow-write-image"
+  ]
+}

@@ -1,0 +1,84 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  tauri:
+    name: Tauri 2 (windows-latest)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Build the Tauri app
+        run: npm run tauri build
+
+      - name: Measure size, startup and memory
+        shell: pwsh
+        run: |
+          $exe = Get-ChildItem -Path src-tauri\target\release\whiteboard.exe -ErrorAction SilentlyContinue
+          if (-not $exe) { throw "whiteboard.exe was not produced" }
+          ./scripts/measure.ps1 -ExePath $exe.FullName -Label "tauri" | Tee-Object -FilePath tauri-measure.json
+          Get-ChildItem src-tauri\target\release\bundle\msi\*.msi, src-tauri\target\release\bundle\nsis\*.exe -ErrorAction SilentlyContinue |
+            ForEach-Object { "{0} = {1} bytes" -f $_.Name, $_.Length }
+
+      - name: Upload installers
+        uses: actions/upload-artifact@v4
+        with:
+          name: whiteboard-tauri-installers
+          path: |
+            src-tauri/target/release/bundle/msi/*.msi
+            src-tauri/target/release/bundle/nsis/*.exe
+            tauri-measure.json
+          if-no-files-found: error
+
+  electron:
+    name: Electron (windows-latest)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build the Electron app
+        run: npm run dist:win
+
+      - name: Measure size, startup and memory
+        shell: pwsh
+        run: |
+          $exe = "release\win-unpacked\Whiteboard.exe"
+          if (-not (Test-Path $exe)) { throw "the Electron build produced no exe" }
+          ./scripts/measure.ps1 -ExePath (Resolve-Path $exe) -Label "electron" | Tee-Object -FilePath electron-measure.json
+          $folder = (Get-ChildItem -Recurse release\win-unpacked | Measure-Object -Property Length -Sum).Sum
+          "win-unpacked folder = {0} bytes" -f $folder
+
+      - name: Upload the unpacked build
+        uses: actions/upload-artifact@v4
+        with:
+          name: whiteboard-electron-win64
+          path: |
+            release/win-unpacked/**
+            electron-measure.json
+          if-no-files-found: error

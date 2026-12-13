@@ -1,0 +1,31 @@
+
+type IconProps = { size?: number };
+const base = (size: number) => ({ width: size, height: size, viewBox: '0 0 20 20', fill: 'none', stroke: 'currentColor', strokeWidth: 1.4, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const });
+
+export const GridIcon = ({ size = 16 }: IconProps) => <svg {...base(size)}><rect x="2.5" y="2.5" width="5" height="5" rx="1" /><rect x="12.5" y="2.5" width="5" height="5" rx="1" /><rect x="2.5" y="12.5" width="5" height="5" rx="1" /><rect x="12.5" y="12.5" width="5" height="5" rx="1" /></svg>;
+export const HomeIcon = ({ size = 16 }: IconProps) => <svg {...base(size)}><path d="M3.5 9.2 10 3.5l6.5 5.7" /><path d="M5.5 8.6V16h9V8.6" /></svg>;
+export const UndoIcon = ({ size = 16 }: IconProps) => <svg {...base(size)}><path d="M7 5.5 3.5 9 7 12.5" /><path d="M3.8 9h7.4a4.3 4.3 0 0 1 0 8.6H9" /></svg>;
+export const RedoIcon = ({ size = 16 }: IconProps) => <svg {...base(size)}><path d="M13 5.5 16.5 9 13 12.5" /><path d="M16.2 9H8.8a4.3 4.3 0 0 0 0 8.6H11" /></svg>;
+export const ChevronDown = ({ size = 14 }: IconProps) => <svg {...base(size)}><path d="M5 8l5 5 5-5" /></svg>;
+export const SettingsIcon = ({ size = 16 }: IconProps) => <svg {...base(size)}><circle cx="10" cy="10" r="2.6" /><path d="M10 2.6v2M10 15.4v2M2.6 10h2M15.4 10h2M4.8 4.8l1.4 1.4M13.8 13.8l1.4 1.4M15.2 4.8l-1.4 1.4M6.2 13.8l-1.4 1.4" /></svg>;
+export const PointerIcon = ({ size = 18 }: IconProps) => <svg {...base(size)} fill="currentColor" stroke="none"><path d="M5 3.2 15 10l-4.6.9-2 4.5z" /></svg>;
+export const PenIcon = ({ size = 18 }: IconProps) => <svg {...base(size)}><path d="M3.4 16.6l1-3.7 8-8a1.9 1.9 0 0 1 2.7 2.7l-8 8z" /><path d="M12 5.6 14.4 8" /></svg>;
+export const PlusIcon = ({ size = 18 }: IconProps) => <svg {...base(size)}><path d="M10 4v12M4 10h12" /></svg>;
+export const EraserIcon = ({ size = 18 }: IconProps) => <svg {...base(size)}><path d="M8.5 16.5H16" /><path d="M11.6 3.6 4 11.2a1.6 1.6 0 0 0 0 2.3l2.2 2.2h4l6.6-6.6a1.6 1.6 0 0 0 0-2.3l-3-3a1.6 1.6 0 0 0-2.2 0z" /></svg>;
+export const HighlighterIcon = ({ size = 18 }: IconProps) => <svg {...base(size)}><path d="M4 16.5h6" /><path d="M6.5 13.2 12 7.7l3.3 3.3-5.5 5.5z" /><path d="M12.6 7.1l1.6-1.6a1.5 1.5 0 0 1 2.1 0l1.2 1.2a1.5 1.5 0 0 1 0 2.1l-1.6 1.6" /></svg>;
+export const LaserIcon = ({ size = 18 }: IconProps) => <svg {...base(size)}><circle cx="10" cy="10" r="2" /><path d="M10 2.8v2M10 15.2v2M2.8 10h2M15.2 10h2M5 5l1.4 1.4M13.6 13.6 15 15M15 5l-1.4 1.4M6.4 13.6 5 15" /></svg>;
+export const NoteIcon = ({ size = 22 }: IconProps) => <svg {...base(size)} fill="#ffd34d" stroke="none"><path d="M3 4.5A1.5 1.5 0 0 1 4.5 3h11A1.5 1.5 0 0 1 17 4.5v7L12.5 17h-8A1.5 1.5 0 0 1 3 15.5z" /><path d="M12.5 17v-3.5H17" fill="#e9b93c" /></svg>;
+export const TextIcon = ({ size = 22 }: IconProps) => <svg {...base(size)}><path d="M4 5h12M10 5v11M7.4 16h5.2" /></svg>;
+export const ShapesIcon = ({ size = 22 }: IconProps) => <svg {...base(size)}><circle cx="7" cy="7.5" r="3.6" fill="#0f6cbd" stroke="none" /><rect x="9.5" y="9.5" width="7" height="7" rx="1.2" fill="#2b88d8" stroke="none" /></svg>;
+export const ReactionIcon = ({ size = 22 }: IconProps) => <svg {...base(size)}><circle cx="10" cy="10" r="7" fill="#ffd34d" stroke="none" /><circle cx="7.4" cy="8.2" r="1" fill="#1b1b1b" /><circle cx="12.6" cy="8.2" r="1" fill="#1b1b1b" /><path d="M6.8 11.8a3.6 3.6 0 0 0 6.4 0" stroke="#1b1b1b" /></svg>;
+export const ImageIcon = ({ size = 22 }: IconProps) => <svg {...base(size)}><rect x="3" y="4.5" width="14" height="11" rx="1.6" fill="#2b88d8" stroke="none" /><circle cx="7.2" cy="8.4" r="1.3" fill="#fff" /><path d="M4 14l4-4 3 3 2.4-2.2L17 14.5z" fill="#fff" /></svg>;
+export const TemplateIcon = ({ size = 22 }: IconProps) => <svg {...base(size)}><rect x="3" y="3" width="6" height="6" rx="1" fill="#6b4fbb" stroke="none" /><rect x="11" y="3" width="6" height="6" rx="1" fill="#8f7ad6" stroke="none" /><rect x="3" y="11" width="6" height="6" rx="1" fill="#b3a5e8" stroke="none" /><rect x="11" y="11" width="6" height="6" rx="1" fill="#d7cef5" stroke="none" /></svg>;
+export const DocumentIcon = ({ size = 22 }: IconProps) => <svg {...base(size)}><path d="M5 2.6h6.4L15.5 6.7v10.7H5z" fill="#e8e6e4" /><path d="M11.4 2.6v4.1h4.1" fill="#cfcbc8" /></svg>;
+export const MoreIcon = ({ size = 16 }: IconProps) => <svg {...base(size)} fill="currentColor" stroke="none"><circle cx="4.5" cy="10" r="1.4" /><circle cx="10" cy="10" r="1.4" /><circle cx="15.5" cy="10" r="1.4" /></svg>;
+export const TrashIcon = ({ size = 16 }: IconProps) => <svg {...base(size)}><path d="M4 6h12M8 6V4.2h4V6M6 6l.7 10h6.6L14 6" /></svg>;
+export const LassoIcon = ({ size = 18 }: IconProps) => <svg {...base(size)}><path d="M10 3.2c3.7 0 6.6 2 6.6 4.6 0 2.5-2.6 4.4-5.9 4.4-2 0-3.6-.6-4.6-1.6" /><path d="M5.2 12.6c-1.2-.9-1.8-2.1-1.8-3.4 0-1.5.8-2.9 2.2-3.8" /><path d="M5.6 13.4c-.2 1.6-.9 2.4-2 2.9" /><circle cx="5.6" cy="13.4" r="1.1" fill="currentColor" stroke="none" /></svg>;
+export const InkToShapeIcon = ({ size = 18 }: IconProps) => <svg {...base(size)}><path d="M3.2 13.4c1.4-4 2.6-6 3.6-6 1.2 0 .6 3.4 1.9 3.4 1.4 0 1.6-4.4 3-4.4 1.1 0 1.3 2.4 2.1 2.4.5 0 1-.6 1.6-1.6" strokeDasharray="2 1.6" /><rect x="10.6" y="10.6" width="6.2" height="6.2" rx="1" /></svg>;
+export const RulerIcon = ({ size = 22 }: IconProps) => <svg {...base(size)}><rect x="1.6" y="11.4" width="17" height="5.2" rx="1" transform="rotate(-32 10 14)" fill="#e8e6e4" /><path d="M4.6 12.2l1.4 2.2M7.6 10.4l1.4 2.2M10.6 8.6l1.4 2.2M13.6 6.8l1.4 2.2" transform="rotate(0 10 10)" /></svg>;
+export const PresentIcon = ({ size = 16 }: IconProps) => <svg {...base(size)}><rect x="2.4" y="3.6" width="15.2" height="10.4" rx="1.4" /><path d="M8 17h4M10 14v3" /><path d="M8.4 6.8 12.2 8.8 8.4 10.8z" fill="currentColor" stroke="none" /></svg>;
+export const RecordIcon = ({ size = 16 }: IconProps) => <svg {...base(size)}><circle cx="10" cy="10" r="6.4" /><circle cx="10" cy="10" r="3.2" fill="currentColor" stroke="none" /></svg>;
+export const EquationIcon = ({ size = 22 }: IconProps) => <svg {...base(size)}><path d="M3.6 10.4 6.2 6.4l2.6 8 2.4-6.2 2 4.4 3.2-4.4" /></svg>;
