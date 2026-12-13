@@ -31,11 +31,20 @@ if ($null -eq $windowMs) {
 Start-Sleep -Seconds 8
 $proc.Refresh()
 
-# Every process the app runs, found by name so nothing is missed:
-# Electron children are all Whiteboard.exe, Tauri's webview is msedgewebview2.exe.
-$own = Get-Process -Name $exeName -ErrorAction SilentlyContinue
-$webview = Get-Process -Name 'msedgewebview2' -ErrorAction SilentlyContinue
-$all = @($own) + @($webview) | Where-Object { $_ }
+# Every process the app runs. Matching by image path finds Electron's helpers
+# (they run the same exe from the same folder); the WebView2 processes Tauri uses
+# live in Program Files, so they are added by name.
+$appDir = Split-Path -Parent $ExePath
+$own = @()
+foreach ($candidate in (Get-Process -ErrorAction SilentlyContinue)) {
+    try {
+        if ($candidate.Path -and $candidate.Path.StartsWith($appDir, [System.StringComparison]::OrdinalIgnoreCase)) {
+            $own += $candidate
+        }
+    } catch { }
+}
+$webview = @(Get-Process -Name 'msedgewebview2' -ErrorAction SilentlyContinue)
+$all = @($own) + @($webview)
 $allWs = ($all | Measure-Object -Property WorkingSet64 -Sum).Sum
 $allPrivate = ($all | Measure-Object -Property PrivateMemorySize64 -Sum).Sum
 
