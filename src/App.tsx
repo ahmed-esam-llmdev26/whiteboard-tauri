@@ -10,6 +10,9 @@ import { CreatePanel } from './ui/CreatePanel';
 import { BoardGallery } from './ui/BoardGallery';
 import { boardPngBlob, exportBoardPng, renderThumbnail } from './export/png';
 import { copyImage, isDesktop, printBoard } from './desktop/bridge';
+import { SearchPanel, SearchHit } from './ui/SearchPanel';
+import { MemoryIndex, blockDocument, chunkBoard, createEmbedder } from './ai/rag';
+import { emitBus } from './model/bus';
 import { measureTextHeight } from './canvas/renderer';
 import { exportBoardPdf } from './export/pdf';
 import { exportBoardSvg } from './export/svg';
@@ -37,6 +40,10 @@ import { seedDemo } from './dev/demo';
 
 export function App() {
     const [boards, setBoards] = useState<BoardMeta[]>([]);
+    const [searchOpen, setSearchOpen] = useState(false);
+    const [searchStatus, setSearchStatus] = useState('');
+    const ragRef = useRef<{ index: InstanceType<typeof MemoryIndex>; embedder: Awaited<ReturnType<typeof createEmbedder>> } | null>(null);
+    const ragBuilding = useRef<Promise<void> | null>(null);
     const [store, setStore] = useState<BoardStore | null>(null);
     const [tool, setTool] = useState<Tool>('pen');
     const [color, setColor] = useState('#1b1b1b');
@@ -111,6 +118,53 @@ export function App() {
         }, 700);
         return () => { if (saveTimer.current) window.clearTimeout(saveTimer.current); };
     }, [store, version, refresh]);
+
+    /** Builds the search index over every board, once. */
+    const buildSearchIndex = useCallback(async () => {
+        if (ragRef.current) return;
+        if (ragBuilding.current) return ragBuilding.current;
+        ragBuilding.current = (async () => {
+            setSearchStatus('Reading your boards…');
+            const embedder = await createEmbedder();
+            const index = new MemoryIndex();
+            const metas = await storage.list();
+            let done = 0;
+            for (const meta of metas) {
+                const doc = await storage.load(meta.id);
+                done += 1;
+                if (doc) {
+                    const blocks = chunkBoard(doc);
+                    if (blocks.length) {
+                        const vectors = await embedder.embed(blocks.map(blockDocument));
+                        index.add(blocks, vectors);
+                    }
+                }
+                setSearchStatus(`Indexed ${done} of ${metas.length} boards…`);
+            }
+            ragRef.current = { index, embedder };
+            setSearchStatus(`${index.size} blocks from ${metas.length} boards`);
+        })();
+        await ragBuilding.current;
+    }, []);
+
+    const searchBoards = useCallback(async (query: string): Promise<SearchHit[]> => {
+        await buildSearchIndex();
+        const rag = ragRef.current;
+        if (!rag) return [];
+        const [vector] = await rag.embedder.embed([query]);
+        return rag.index.search(vector, 8).map((hit: { id: string; boardId: string; boardName: string; kind: string; text: string; score: number }) => ({
+            id: hit.id, boardId: hit.boardId, boardName: hit.boardName,
+            kind: hit.kind, text: hit.text, score: hit.score,
+        }));
+    }, [buildSearchIndex]);
+
+    const openSearchHit = async (hit: SearchHit) => {
+        setSearchOpen(false);
+        if (!store || hit.boardId !== store.doc.id) await openBoard(hit.boardId);
+        const parts = hit.id.split(':');
+        const objectId = hit.kind === 'notes' ? parts[2] : parts[1];
+        if (objectId) window.setTimeout(() => emitBus('focus-object', objectId), 60);
+    };
 
     const openBoard = async (id: string) => {
         setPendingShape(null);
@@ -626,6 +680,7 @@ export function App() {
             readingAloud={readingAloud}
             onExportPdf={() => exportBoardPdf(store.doc, store.doc.name + '.pdf')}
             onPrint={() => { void printBoard(); }}
+            onSearch={() => setSearchOpen(true)}
             onExportTransparent={() => exportBoardPng(store.doc, store.doc.name + '-transparent.png', true)}
             onExportSvg={() => exportBoardSvg(store.doc, store.doc.name + '.svg')}
             onTour={() => setTourOpen(true)}
@@ -742,6 +797,12 @@ export function App() {
                 <button type="button" onClick={resetReveal} disabled={!stagedRef.current.length}>Reset</button>
                 <button type="button" onClick={() => setPresenting(false)}>Exit</button>
             </div>}
+            {searchOpen && <SearchPanel
+                status={searchStatus}
+                onClose={() => setSearchOpen(false)}
+                onSearch={searchBoards}
+                onPick={(hit) => { void openSearchHit(hit); }}
+            />}
             {flash && <div className="wb-toast" role="status">{flash}</div>}
             {pdfBusy && <div className="wb-hint">Reading the PDF…</div>}
             {!penSeen && <div className="wb-hint">Draw with the pen. Pressure changes the line width.</div>}

@@ -54,10 +54,16 @@ and vector SVG; import PDF pages; paste an image or text from the clipboard.
 
 Both run on the machine, with no API key and no telemetry.
 
-**Search across every board.** Boards are cut into blocks (a text box, a quiz card, or a
+**Search across every board.** Open Settings, then *Search all boards*: the app indexes every
+board on first use, answers a query with the block it came from, and clicking a result opens
+that board and moves the canvas to the block. Boards are cut into blocks (a text box, a quiz card, or a
 cluster of notes that sit together), each block is embedded with `all-MiniLM-L6-v2` as a
 quantised ONNX model on the CPU, and the vectors live in SQLite next to the boards. The
 model is 22 MB and is fetched once, then everything works offline.
+
+The in-app search is covered by `tests/search-ui.mjs`, which seeds a board, opens the panel,
+searches, clicks the top result and asserts that the board and the camera moved to the block.
+It runs in the workflow on every push.
 
 Retrieval quality, measured by `node --experimental-sqlite scripts/rag-eval.mjs` over 8 sample
 boards, 38 blocks and 15 questions whose answer block is known:

@@ -147,6 +147,7 @@ export function CanvasStage({ store, tool, color, size, rulerOn, presenting, pen
 
     useEffect(() => onBus('ink-to-shape', inkToShape), [inkToShape]);
 
+
     /** Pins objects to the canvas, or lets them go again. One undo step either way. */
     const setLocked = useCallback((ids: string[], locked: boolean) => {
         if (!ids.length) return;
@@ -656,6 +657,11 @@ export function CanvasStage({ store, tool, color, size, rulerOn, presenting, pen
         syncSelection([id]);
         invalidate();
     };
+
+    // Search results ask the canvas to bring one object into view.
+    useEffect(() => onBus('focus-object', (id) => {
+        if (typeof id === 'string') jumpToHit([id], 0);
+    }), [jumpToHit]);
 
     /** Text objects carry their measured height so the selection box follows the wrapped lines. */
     const patchText = (object: TextObj, patch: Partial<TextObj>) => {

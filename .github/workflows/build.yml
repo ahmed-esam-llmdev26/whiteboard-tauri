@@ -93,6 +93,14 @@ jobs:
             if (r.recall_at_1 < 0.7) { console.error('recall@1 below 0.7:', r.recall_at_1); process.exit(1); }
           "
 
+      - name: Search in the app
+        run: |
+          npm run build
+          python3 -m http.server 4173 -d dist &
+          sleep 2
+          npm i --no-save puppeteer-core
+          node tests/search-ui.mjs
+
       - name: Lesson generation
         run: |
           node scripts/lesson-eval.mjs | tee lesson-eval.json

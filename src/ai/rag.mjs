@@ -106,6 +106,33 @@ export async function createEmbedder(options = {}) {
     };
 }
 
+/** In-memory index for the app window, where SQLite lives behind the shell. */
+export class MemoryIndex {
+    constructor() {
+        this.rows = [];
+    }
+
+    add(blocks, vectors) {
+        for (let index = 0; index < blocks.length; index += 1) {
+            this.rows.push({ ...blocks[index], vector: vectors[index] });
+        }
+    }
+
+    get size() {
+        return this.rows.length;
+    }
+
+    search(queryVector, limit = 5) {
+        const scored = this.rows.map((row) => {
+            let dot = 0;
+            for (let index = 0; index < row.vector.length; index += 1) dot += row.vector[index] * queryVector[index];
+            return { id: row.id, boardId: row.boardId, boardName: row.boardName, kind: row.kind, text: row.text, x: row.x, y: row.y, score: dot };
+        });
+        scored.sort((a, b) => b.score - a.score);
+        return scored.slice(0, limit);
+    }
+}
+
 /** SQLite index: one row per block, with its vector as a blob. */
 export class RagIndex {
     constructor(database) {
