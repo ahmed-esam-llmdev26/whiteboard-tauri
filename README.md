@@ -5,7 +5,7 @@
 <h1 align="center">Whiteboard</h1>
 
 <p align="center">
-  An offline whiteboard for Windows. Pen-first ink, local boards, no account, 4.4 MB installer.
+  An offline whiteboard for Windows. Pen-first ink, local boards, no account, 4.8 MB installer.
 </p>
 
 <p align="center">
@@ -13,7 +13,7 @@
   <img alt="Tauri" src="https://img.shields.io/badge/Tauri-2-24c8db">
   <img alt="Rust" src="https://img.shields.io/badge/Rust-1.77%2B-b7410e">
   <img alt="React" src="https://img.shields.io/badge/React-18-149eca">
-  <img alt="Installer" src="https://img.shields.io/badge/installer-4.4%20MB-2f855a">
+  <img alt="Installer" src="https://img.shields.io/badge/installer-4.8%20MB-2f855a">
   <img alt="License" src="https://img.shields.io/badge/license-MIT-6b7280">
 </p>
 
@@ -24,7 +24,7 @@ account and a connection. This is the desktop app without either: it opens on a 
 writes to a local database, and never calls the network.
 
 It is built with Tauri 2. The UI is React and canvas, the shell is Rust, and the app runs in
-the WebView2 runtime that is already part of Windows, which is why the installer is 4.4 MB
+the WebView2 runtime that is already part of Windows, which is why the installer is 4.8 MB
 instead of carrying a browser inside it.
 
 ## Features
