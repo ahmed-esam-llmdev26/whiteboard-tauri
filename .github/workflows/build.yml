@@ -30,6 +30,23 @@ jobs:
       - name: Build the Tauri app
         run: npm run tauri build
 
+      - name: Smoke test the built app
+        shell: pwsh
+        timeout-minutes: 5
+        run: |
+          $exe = "src-tauri\target\release\whiteboard.exe"
+          $report = "smoke.json"
+          $proc = Start-Process -FilePath $exe -ArgumentList "--smoke-test", $report -PassThru
+          $proc | Wait-Process -Timeout 120
+          if (-not (Test-Path $report)) { throw "the app wrote no smoke report" }
+          Get-Content $report
+          Get-Content $report >> $env:GITHUB_STEP_SUMMARY
+          $data = Get-Content $report -Raw | ConvertFrom-Json
+          if (-not $data.window) { throw "no window" }
+          if (-not $data.ink.responded) { throw "the ink command did not answer" }
+          if (-not $data.copy_image) { throw "copy_image failed" }
+          if (-not $data.save_file) { throw "save_file failed" }
+
       - name: Measure size, startup and memory
         shell: pwsh
         run: |
@@ -48,42 +65,6 @@ jobs:
             src-tauri/target/release/bundle/msi/*.msi
             src-tauri/target/release/bundle/nsis/*.exe
             tauri-measure.json
-          if-no-files-found: error
-
-  electron:
-    name: Electron (windows-latest)
-    runs-on: windows-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Build the Electron app
-        run: npm run dist:win
-
-      - name: Measure size, startup and memory
-        shell: pwsh
-        run: |
-          $exe = "release\win-unpacked\Whiteboard.exe"
-          if (-not (Test-Path $exe)) { throw "the Electron build produced no exe" }
-          ./scripts/measure.ps1 -ExePath (Resolve-Path $exe) -Label "electron" | Tee-Object -FilePath electron-measure.json
-          Get-Content electron-measure.json >> $env:GITHUB_STEP_SUMMARY
-          $folder = (Get-ChildItem -Recurse release\win-unpacked | Measure-Object -Property Length -Sum).Sum
-          "win-unpacked folder = {0} bytes" -f $folder
-
-      - name: Upload the unpacked build
-        uses: actions/upload-artifact@v4
-        with:
-          name: whiteboard-electron-win64
-          path: |
-            release/win-unpacked/**
-            electron-measure.json
           if-no-files-found: error
 
   release:

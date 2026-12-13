@@ -117,6 +117,10 @@ fn copy_image(app: tauri::AppHandle, args: CopyImageArgs) -> bool {
     }
 }
 
+fn write_export(path: &std::path::Path, bytes: &[u8]) -> bool {
+    std::fs::write(path, bytes).is_ok()
+}
+
 /// Writes an export to a path the user picks. Base64 in, because the IPC
 /// payload is JSON and a multi-megabyte array of numbers is slower than a string.
 #[tauri::command]
@@ -128,14 +132,43 @@ async fn save_file(app: tauri::AppHandle, name: String, base64_data: String) -> 
     .await
     .ok()??;
     let path = picked.into_path().ok()?;
-    std::fs::write(&path, bytes).ok()?;
-    Some(path.to_string_lossy().to_string())
+    write_export(&path, &bytes).then(|| path.to_string_lossy().to_string())
 }
 
 /// WebView2 owns the print dialog; ask the window to open it.
 #[tauri::command]
 fn print_window(window: WebviewWindow) -> Result<(), String> {
     window.print().map_err(|error| error.to_string())
+}
+
+/// Runs the shell's own jobs without a person in front of the app: this is what
+/// CI calls after the build, so the bridge is proven rather than assumed.
+fn run_smoke(app: &tauri::AppHandle) -> serde_json::Value {
+    let window = app.get_webview_window("main").is_some();
+
+    let strokes = serde_json::json!({
+        "strokes": [[[40.0, 20.0], [40.0, 90.0]], [[40.0, 90.0], [110.0, 90.0]]]
+    });
+    let ink = recognize_ink(app.clone(), strokes);
+    let ink_responded = ink.ok || ink.reason.is_some();
+
+    // A 1x1 transparent PNG.
+    let png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==";
+    let copied = copy_image(app.clone(), CopyImageArgs { data_url: format!("data:image/png;base64,{png}") });
+
+    let target = std::env::temp_dir().join("whiteboard-smoke.png");
+    let bytes = base64::engine::general_purpose::STANDARD.decode(png).unwrap_or_default();
+    let saved = write_export(&target, &bytes);
+    let saved_size = std::fs::metadata(&target).map(|m| m.len()).unwrap_or(0);
+    let _ = std::fs::remove_file(&target);
+
+    serde_json::json!({
+        "window": window,
+        "ink": { "responded": ink_responded, "recognised": ink.ok, "text": ink.text, "reason": ink.reason },
+        "copy_image": copied,
+        "save_file": saved,
+        "saved_bytes": saved_size,
+    })
 }
 
 pub fn run() {
@@ -145,6 +178,24 @@ pub fn run() {
         .plugin(tauri_plugin_clipboard_manager::init())
         .invoke_handler(tauri::generate_handler![recognize_ink, copy_image, print_window, save_file])
         .setup(|app| {
+            if let Some(position) = std::env::args().position(|arg| arg == "--smoke-test") {
+                let out = std::env::args().nth(position + 1);
+                let handle = app.handle().clone();
+                std::thread::spawn(move || {
+                    let report = run_smoke(&handle);
+                    if let Some(path) = out {
+                        let _ = std::fs::write(path, serde_json::to_string_pretty(&report).unwrap_or_default());
+                    }
+                    let pass = report["window"].as_bool().unwrap_or(false)
+                        && report["ink"]["responded"].as_bool().unwrap_or(false)
+                        && report["copy_image"].as_bool().unwrap_or(false)
+                        && report["save_file"].as_bool().unwrap_or(false);
+                    std::thread::sleep(std::time::Duration::from_millis(300));
+                    handle.exit(if pass { 0 } else { 1 });
+                });
+                return Ok(());
+            }
+
             let show = MenuItem::with_id(app, "show", "Show Whiteboard", true, None::<&str>)?;
             let quit = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
             let menu = Menu::with_items(app, &[&show, &quit])?;
