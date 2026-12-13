@@ -102,9 +102,10 @@ jobs:
       - name: Create the release
         uses: softprops/action-gh-release@v2
         with:
+          fail_on_unmatched_files: true
           files: |
-            installers/*.msi
-            installers/*.exe
+            installers/**/*.msi
+            installers/**/*.exe
           body: |
             Offline whiteboard for Windows, built with Tauri 2 and WebView2.
 
