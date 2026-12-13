@@ -1,0 +1,7 @@
+root ::= "{" ws "\"summary\"" ws ":" ws strarr ws "," ws "\"questions\"" ws ":" ws qarr ws "}"
+strarr ::= "[" ws (str (ws "," ws str)*)? ws "]"
+qarr ::= "[" ws (q (ws "," ws q)*)? ws "]"
+q ::= "{" ws "\"question\"" ws ":" ws str ws "," ws "\"answer\"" ws ":" ws str ws "}"
+str ::= "\"" char* "\""
+char ::= [^"\\] | "\\" (["\\/bfnrt] | "u" [0-9a-fA-F] [0-9a-fA-F] [0-9a-fA-F] [0-9a-fA-F])
+ws ::= [ \t\n]*
