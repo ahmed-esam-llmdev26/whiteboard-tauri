@@ -21,6 +21,7 @@ type Props = {
     onExportPdf: () => void;
     onPrint: () => void;
     onSearch: () => void;
+    onLesson: () => void;
     onExportTransparent: () => void;
     onExportSvg: () => void;
     onTour: () => void;
@@ -38,7 +39,7 @@ const BACKGROUND_LABELS: { kind: BackgroundKind; label: string }[] = [
     { kind: 'none', label: 'Plain' },
 ];
 
-export function TopBar({ name, canUndo, canRedo, background, onRename, onUndo, onRedo, onHome, onBackground, onExport, onCopyImage, onVersions, onPacks, onReadAloud, readingAloud, onExportPdf, onPrint, onSearch, onExportTransparent, onExportSvg, onTour, presenting, onPresent, recording, onRecord, onRecordings }: Props) {
+export function TopBar({ name, canUndo, canRedo, background, onRename, onUndo, onRedo, onHome, onBackground, onExport, onCopyImage, onVersions, onPacks, onReadAloud, readingAloud, onExportPdf, onPrint, onSearch, onLesson, onExportTransparent, onExportSvg, onTour, presenting, onPresent, recording, onRecord, onRecordings }: Props) {
     const [editing, setEditing] = useState(false);
     const [draft, setDraft] = useState(name);
     const [settingsOpen, setSettingsOpen] = useState(false);
@@ -99,6 +100,7 @@ export function TopBar({ name, canUndo, canRedo, background, onRename, onUndo, o
                 <button type="button" className="wb-menu-item" onClick={() => { setSettingsOpen(false); onExportSvg(); }}>Export as vector (SVG)</button>
                 <button type="button" className="wb-menu-item" onClick={() => { setSettingsOpen(false); onPrint(); }}>Print the board</button>
                 <button type="button" className="wb-menu-item" onClick={() => { setSettingsOpen(false); onSearch(); }}>Search all boards</button>
+                <button type="button" className="wb-menu-item" onClick={() => { setSettingsOpen(false); onLesson(); }}>Generate lesson</button>
                 <button type="button" className="wb-menu-item" onClick={() => { setSettingsOpen(false); onCopyImage(); }}>Copy board as image</button>
                 <div className="wb-popover-label">Help</div>
                 <button type="button" className="wb-menu-item" onClick={() => { setSettingsOpen(false); onTour(); }}>Take a tour</button>

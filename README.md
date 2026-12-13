@@ -81,10 +81,30 @@ what a heading does to a short query. Search is exact cosine over every block: a
 size it is faster and more accurate than an approximate index, and the interface takes an ANN
 index when a corpus gets big enough to need one.
 
-**Lesson from a board.** `src/ai/lesson.mjs` turns a board into a structured summary plus five
-questions with answers. It is extraction, not generation: every summary line and every answer
-is a sentence that exists on the board, which is why it can be checked. `scripts/lesson-eval.mjs`
-asserts exactly that, and the workflow fails if a line or an answer cannot be found on its board.
+**Lesson from a board.** Open Settings, then *Generate lesson*. A small language model writes
+the summary and the questions on this machine, and the panel shows what it wrote with a copy
+button.
+
+The model is [MiniCPM5-2B](https://huggingface.co/openbmb/MiniCPM5-2B-GGUF) in its `Q4_K_M`
+GGUF build, 1.56 GB, Apache-2.0, run by [llama.cpp](https://github.com/ggml-org/llama.cpp). The
+app downloads it once, behind a button that states the size, into its own data folder; after
+that it works with the network off. A grammar constrains the reply to the lesson JSON, so the
+model cannot answer with anything else.
+
+| Model | Generation | Summary lines | Questions | Answers found on the board |
+| --- | --- | --- | --- | --- |
+| MiniCPM5-2B Q4_K_M | 20.9 s (20.1 tokens/s) | 11, all grounded | 5 | 5 of 5 |
+| Built-in reader | instant | 6, all grounded | 5 | 5 of 5 |
+
+Both columns are measured on the same eight boards in the workflow, on a `windows-latest` CPU
+runner with no GPU. `scripts/lesson-llm-eval.mjs` scores the model reply with the same rules it
+scores the reader with, and the model job fails if the reply is not JSON.
+
+**Without the model.** `src/ai/lesson.mjs` is the reader: extraction, not generation. Every
+summary line and every answer is a sentence that exists on the board, which is why it can be
+checked. The panel uses it whenever the model is not installed, and says so in one line with
+the download button next to it. `scripts/lesson-eval.mjs` asserts the grounding, and the
+workflow fails if a line or an answer cannot be found on its board.
 
 ## Requirements
 
@@ -133,6 +153,7 @@ same build runs in a tab and in the desktop window.
 | Save an export | `save_file` opens the native save dialog, then writes the bytes the renderer hands it |
 | Copy the board as an image | `copy_image` decodes the PNG and puts it on the clipboard |
 | Print | `print_window` opens the WebView2 print dialog |
+| Lesson model | `lesson_model_status`, `install_lesson_model` and `generate_lesson` in `src-tauri/src/lesson.rs`: download the runner and the model once, then run `llama-cli` with the same prompt and grammar the CI job uses |
 
 ## What CI checks
 
@@ -144,6 +165,15 @@ same build runs in a tab and in the desktop window.
   puts a PNG on the clipboard, and writes an export to a temp file. The job fails if any of
   them does not answer;
 - starts the app again to record installer size, startup time and memory.
+
+On `ubuntu-latest` the same workflow runs the local AI checks: retrieval quality, the search
+panel and the lesson panel driven in a headless Chrome, and the lesson path with a model reply,
+a missing model, a reply that is not JSON and a reply that does not hold up against the board.
+
+A separate `lesson-model` job on `windows-latest` downloads llama.cpp and the 1.56 GB model,
+writes a lesson for the sample boards, scores it and publishes the numbers in the job summary.
+The smoke test covers the app's own model path with a stub runner and a placeholder model file,
+so the download itself never has to run in that job.
 
 The smoke report from the latest run is in the job summary of the Actions tab.
 
@@ -162,7 +192,11 @@ Every tagged build publishes its installers on the [releases page](https://githu
 | `src/desktop/bridge.ts` | The one file that knows whether a shell is present |
 | `src-tauri/src/lib.rs` | Rust commands, tray, window setup, smoke test |
 | `src-tauri/ink-recognize.ps1` | The Windows Ink bridge script |
+| `src-tauri/src/lesson.rs` | The local lesson model: download, status, and the llama.cpp run |
 | `src-tauri/tauri.conf.json` | Window, bundle targets, resources, icons |
+| `src/ai/lesson.mjs` | The extractive reader that covers a board with no model |
+| `src/ai/lesson-flow.mjs` | One path from a board to a lesson: model first, reader as the fallback |
+| `scripts/lesson-grammar.gbnf` | The grammar that pins the model reply to the lesson JSON |
 | `scripts/measure.ps1` | Size, startup and memory measurement used by the workflow |
 | `.github/workflows/build.yml` | Build, smoke test, measurement, release |
 

@@ -1,0 +1,2 @@
+@echo off
+echo {"summary":["Photosynthesis turns light into chemical energy","Inputs: light, carbon dioxide, water","Outputs: glucose and oxygen","Chloroplast holds the thylakoid membrane"],"questions":[{"question":"What does photosynthesis turn light into?","answer":"chemical energy"},{"question":"What are the inputs?","answer":"light, carbon dioxide, water"},{"question":"What are the outputs?","answer":"glucose and oxygen"}]}

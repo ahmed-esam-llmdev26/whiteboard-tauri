@@ -30,10 +30,18 @@ jobs:
       - name: Build the Tauri app
         run: npm run tauri build
 
+      - name: Rust tests
+        run: cargo test --manifest-path src-tauri/Cargo.toml
+
       - name: Smoke test the built app
         shell: pwsh
         timeout-minutes: 5
         run: |
+          # A stub runner and a placeholder model file: the lesson path is the
+          # app's own code, and the real model is measured in the lesson-model job.
+          "stub" | Out-File -Encoding utf8 stub-model.gguf
+          $env:WHITEBOARD_LESSON_RUNNER = (Resolve-Path scripts/lesson-stub-runner.cmd).Path
+          $env:WHITEBOARD_LESSON_MODEL = (Resolve-Path stub-model.gguf).Path
           $exe = "src-tauri\target\release\whiteboard.exe"
           $report = "smoke.json"
           $proc = Start-Process -FilePath $exe -ArgumentList "--smoke-test", $report -PassThru
@@ -46,6 +54,9 @@ jobs:
           if (-not $data.ink.responded) { throw "the ink command did not answer" }
           if (-not $data.copy_image) { throw "copy_image failed" }
           if (-not $data.save_file) { throw "save_file failed" }
+          if (-not $data.lesson.ran) { throw "the lesson command did not run: $($data.lesson.reason)" }
+          if (-not $data.lesson.parsed) { throw "the lesson output was not JSON" }
+          if ($data.lesson.questions -lt 1) { throw "the lesson has no questions" }
 
       - name: Measure size, startup and memory
         shell: pwsh
@@ -100,6 +111,16 @@ jobs:
           sleep 2
           npm i --no-save puppeteer-core
           node tests/search-ui.mjs
+
+      - name: Lesson in the app
+        run: |
+          python3 -m http.server 4173 -d dist &
+          sleep 2
+          npm i --no-save puppeteer-core
+          node tests/lesson-ui.mjs
+
+      - name: Lesson path with and without the model
+        run: node scripts/lesson-flow-test.mjs | tee lesson-flow.json
 
       - name: Lesson generation
         run: |

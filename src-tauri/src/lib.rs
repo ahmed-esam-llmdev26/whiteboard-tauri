@@ -10,6 +10,8 @@ use tauri::{Manager, WebviewWindow};
 use tauri_plugin_clipboard_manager::ClipboardExt;
 use tauri_plugin_dialog::DialogExt;
 
+mod lesson;
+
 #[derive(Serialize)]
 struct InkResult {
     ok: bool,
@@ -152,6 +154,27 @@ fn run_smoke(app: &tauri::AppHandle) -> serde_json::Value {
     let ink = recognize_ink(app.clone(), strokes);
     let ink_responded = ink.ok || ink.reason.is_some();
 
+    // The lesson model path is exercised when CI points the app at a stub runner,
+    // so the spawn, the temp files and the JSON hand-off are proven on Windows.
+    let lesson = if std::env::var("WHITEBOARD_LESSON_RUNNER").is_ok() {
+        let run = lesson::generate_lesson(app.clone(), "Board:\n[1] Photosynthesis turns light into chemical energy".to_string());
+        let parsed = run
+            .output
+            .as_deref()
+            .and_then(|text| text.find('{').map(|start| &text[start..]))
+            .and_then(|text| serde_json::from_str::<Value>(text).ok());
+        serde_json::json!({
+            "ran": run.ok,
+            "seconds": run.seconds,
+            "parsed": parsed.is_some(),
+            "summary_lines": parsed.as_ref().and_then(|value| value["summary"].as_array()).map(|lines| lines.len()).unwrap_or(0),
+            "questions": parsed.as_ref().and_then(|value| value["questions"].as_array()).map(|items| items.len()).unwrap_or(0),
+            "reason": run.reason,
+        })
+    } else {
+        serde_json::json!({ "ran": false, "skipped": true })
+    };
+
     // A 1x1 transparent PNG.
     let png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==";
     let copied = copy_image(app.clone(), CopyImageArgs { data_url: format!("data:image/png;base64,{png}") });
@@ -168,6 +191,7 @@ fn run_smoke(app: &tauri::AppHandle) -> serde_json::Value {
         "copy_image": copied,
         "save_file": saved,
         "saved_bytes": saved_size,
+        "lesson": lesson,
     })
 }
 
@@ -176,7 +200,15 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_clipboard_manager::init())
-        .invoke_handler(tauri::generate_handler![recognize_ink, copy_image, print_window, save_file])
+        .invoke_handler(tauri::generate_handler![
+            recognize_ink,
+            copy_image,
+            print_window,
+            save_file,
+            lesson::lesson_model_status,
+            lesson::install_lesson_model,
+            lesson::generate_lesson
+        ])
         .setup(|app| {
             if let Some(position) = std::env::args().position(|arg| arg == "--smoke-test") {
                 let out = std::env::args().nth(position + 1);
@@ -189,7 +221,11 @@ pub fn run() {
                     let pass = report["window"].as_bool().unwrap_or(false)
                         && report["ink"]["responded"].as_bool().unwrap_or(false)
                         && report["copy_image"].as_bool().unwrap_or(false)
-                        && report["save_file"].as_bool().unwrap_or(false);
+                        && report["save_file"].as_bool().unwrap_or(false)
+                        && (report["lesson"]["skipped"].as_bool().unwrap_or(false)
+                            || (report["lesson"]["ran"].as_bool().unwrap_or(false)
+                                && report["lesson"]["parsed"].as_bool().unwrap_or(false)
+                                && report["lesson"]["questions"].as_u64().unwrap_or(0) >= 1));
                     std::thread::sleep(std::time::Duration::from_millis(300));
                     handle.exit(if pass { 0 } else { 1 });
                 });

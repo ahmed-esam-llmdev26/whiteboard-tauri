@@ -11,6 +11,9 @@ import { BoardGallery } from './ui/BoardGallery';
 import { boardPngBlob, exportBoardPng, renderThumbnail } from './export/png';
 import { copyImage, isDesktop, printBoard } from './desktop/bridge';
 import { SearchPanel, SearchHit } from './ui/SearchPanel';
+import { LessonPanel } from './ui/LessonPanel';
+import { generateLesson, LessonResult } from './ai/lesson-model';
+import { BROWSER_STATUS, installLessonModel, LessonModelStatus, lessonModelStatus, runLessonModel } from './desktop/lesson';
 import { MemoryIndex, blockDocument, chunkBoard, createEmbedder } from './ai/rag';
 import { emitBus } from './model/bus';
 import { measureTextHeight } from './canvas/renderer';
@@ -41,6 +44,10 @@ import { seedDemo } from './dev/demo';
 export function App() {
     const [boards, setBoards] = useState<BoardMeta[]>([]);
     const [searchOpen, setSearchOpen] = useState(false);
+    const [lessonOpen, setLessonOpen] = useState(false);
+    const [lessonStatus, setLessonStatus] = useState<LessonModelStatus>(BROWSER_STATUS);
+    const [lessonResult, setLessonResult] = useState<LessonResult | null>(null);
+    const [lessonBusy, setLessonBusy] = useState('');
     const [searchStatus, setSearchStatus] = useState('');
     const ragRef = useRef<{ index: InstanceType<typeof MemoryIndex>; embedder: Awaited<ReturnType<typeof createEmbedder>> } | null>(null);
     const ragBuilding = useRef<Promise<void> | null>(null);
@@ -157,6 +164,36 @@ export function App() {
             kind: hit.kind, text: hit.text, score: hit.score,
         }));
     }, [buildSearchIndex]);
+
+    /** Opens the lesson panel and asks the shell whether the model is installed. */
+    const openLesson = async () => {
+        setLessonOpen(true);
+        setLessonStatus(await lessonModelStatus());
+    };
+
+    const downloadLessonModel = async () => {
+        setLessonBusy('installing');
+        try {
+            setLessonStatus(await installLessonModel());
+        } catch {
+            setLessonStatus(await lessonModelStatus());
+        } finally {
+            setLessonBusy('');
+        }
+    };
+
+    /** Writes the lesson for the open board: the model when it is there, the
+     * extractive reader when it is not. */
+    const writeLesson = async () => {
+        if (!store) return;
+        setLessonBusy('writing');
+        try {
+            const blocks = chunkBoard(store.doc);
+            setLessonResult(await generateLesson(blocks, runLessonModel));
+        } finally {
+            setLessonBusy('');
+        }
+    };
 
     const openSearchHit = async (hit: SearchHit) => {
         setSearchOpen(false);
@@ -681,6 +718,7 @@ export function App() {
             onExportPdf={() => exportBoardPdf(store.doc, store.doc.name + '.pdf')}
             onPrint={() => { void printBoard(); }}
             onSearch={() => setSearchOpen(true)}
+            onLesson={() => { void openLesson(); }}
             onExportTransparent={() => exportBoardPng(store.doc, store.doc.name + '-transparent.png', true)}
             onExportSvg={() => exportBoardSvg(store.doc, store.doc.name + '.svg')}
             onTour={() => setTourOpen(true)}
@@ -797,6 +835,14 @@ export function App() {
                 <button type="button" onClick={resetReveal} disabled={!stagedRef.current.length}>Reset</button>
                 <button type="button" onClick={() => setPresenting(false)}>Exit</button>
             </div>}
+            {lessonOpen && <LessonPanel
+                status={lessonStatus}
+                busy={lessonBusy}
+                result={lessonResult}
+                onClose={() => setLessonOpen(false)}
+                onInstall={() => { void downloadLessonModel(); }}
+                onGenerate={() => { void writeLesson(); }}
+            />}
             {searchOpen && <SearchPanel
                 status={searchStatus}
                 onClose={() => setSearchOpen(false)}
