@@ -67,6 +67,42 @@ jobs:
             tauri-measure.json
           if-no-files-found: error
 
+  ai:
+    name: Local AI checks (ubuntu-latest)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Retrieval quality
+        run: |
+          node --experimental-sqlite scripts/rag-eval.mjs | tee rag-eval.json
+          echo '```json' >> $GITHUB_STEP_SUMMARY
+          cat rag-eval.json >> $GITHUB_STEP_SUMMARY
+          echo '```' >> $GITHUB_STEP_SUMMARY
+          node -e "
+            const r = require('./rag-eval.json');
+            if (r.recall_at_5 < 0.9) { console.error('recall@5 below 0.9:', r.recall_at_5); process.exit(1); }
+            if (r.recall_at_1 < 0.7) { console.error('recall@1 below 0.7:', r.recall_at_1); process.exit(1); }
+          "
+
+      - name: Lesson generation
+        run: |
+          node scripts/lesson-eval.mjs | tee lesson-eval.json
+          node -e "
+            const r = require('./lesson-eval.json');
+            if (r.questions < 5) { console.error('fewer than 5 questions'); process.exit(1); }
+            if (r.answers_found_on_board !== r.questions) { console.error('an answer is not on the board'); process.exit(1); }
+            if (r.summary_grounded !== r.summary_points) { console.error('a summary line is not on the board'); process.exit(1); }
+          "
+
   release:
     name: Publish the installers
     if: startsWith(github.ref, 'refs/tags/v')

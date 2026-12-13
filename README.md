@@ -50,6 +50,36 @@ the system voices, and board recording with the microphone.
 change; version history with 30 snapshots and restore; export to PNG, transparent PNG, PDF
 and vector SVG; import PDF pages; paste an image or text from the clipboard.
 
+## Local search and lessons
+
+Both run on the machine, with no API key and no telemetry.
+
+**Search across every board.** Boards are cut into blocks (a text box, a quiz card, or a
+cluster of notes that sit together), each block is embedded with `all-MiniLM-L6-v2` as a
+quantised ONNX model on the CPU, and the vectors live in SQLite next to the boards. The
+model is 22 MB and is fetched once, then everything works offline.
+
+Retrieval quality, measured by `node --experimental-sqlite scripts/rag-eval.mjs` over 8 sample
+boards, 38 blocks and 15 questions whose answer block is known:
+
+| Metric | Value |
+| --- | --- |
+| recall@5 | 1.000 |
+| recall@3 | 1.000 |
+| recall@1 | 0.867 |
+| MRR | 0.922 |
+| Index build | 99 ms |
+
+The two questions that missed the top spot both returned the board title block first, which is
+what a heading does to a short query. Search is exact cosine over every block: at this corpus
+size it is faster and more accurate than an approximate index, and the interface takes an ANN
+index when a corpus gets big enough to need one.
+
+**Lesson from a board.** `src/ai/lesson.mjs` turns a board into a structured summary plus five
+questions with answers. It is extraction, not generation: every summary line and every answer
+is a sentence that exists on the board, which is why it can be checked. `scripts/lesson-eval.mjs`
+asserts exactly that, and the workflow fails if a line or an answer cannot be found on its board.
+
 ## Requirements
 
 - Windows 10 or 11, 64-bit.
