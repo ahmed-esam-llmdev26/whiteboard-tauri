@@ -26,7 +26,33 @@ ships with Windows instead of a Chromium copy inside the installer.
 
 ## Electron and Tauri, measured
 
-<!-- MEASUREMENTS -->
+Both shells were built and measured on the same machine: `windows-latest` on GitHub Actions,
+by the workflow in `.github/workflows/build.yml`. Nothing below is estimated.
+
+| | Electron 33 | Tauri 2 (WebView2) |
+| --- | --- | --- |
+| What you download | 98 MB zip, 369 MB unpacked | 4.4 MB setup.exe, 5.4 MB MSI |
+| The app executable | 188.9 MB | 5.7 MB |
+| Window ready, cold start | 274 ms | 650 ms |
+| Main process working set | 50.9 MB | 29.8 MB |
+| WebView processes | not captured | 104.8 MB (msedgewebview2) |
+
+The size difference is the point: 4.4 MB against 98 MB, because Tauri uses the WebView2
+runtime that is already on the machine instead of shipping a Chromium copy.
+
+Two things worth reading carefully:
+
+- **Startup went the wrong way.** Tauri took 650 ms to show a responsive window against
+  Electron's 274 ms, cold, on the same runner. Launching WebView2 for the first time is not
+  free, and this build does nothing to warm it up.
+- **The memory rows are not directly comparable.** The measuring script sums the main
+  process and its child processes. For Electron it captured no children at all, so 50.9 MB
+  is only the main process; for Tauri it caught the WebView2 processes. Fixing that
+  accounting is the next thing to do before quoting a total.
+
+Measured on the run for commit `d27b5bb`
+([run 49069348389](https://github.com/ahmed-esam-llmdev26/whiteboard-tauri/actions/runs/49069348389)).
+
 
 ## What the Rust side does
 
