@@ -88,10 +88,12 @@ jobs:
             installers/**/*.msi
             installers/**/*.exe
           body: |
-            Offline whiteboard for Windows, built with Tauri 2 and WebView2.
+            An offline whiteboard for Windows: pen-first ink, local boards, no account.
 
-            - `Whiteboard_0.3.0_x64-setup.exe` installs the app.
-            - `Whiteboard_0.3.0_x64_en-US.msi` is the same build as an MSI.
+            - `Whiteboard_<version>_x64-setup.exe` installs the app.
+            - `Whiteboard_<version>_x64_en-US.msi` is the same build as an MSI.
 
-            Handwriting to text needs Windows Ink and has not been run on Windows yet.
-            Everything else in the README has been built and measured on windows-latest.
+            Needs Windows 10 or 11. WebView2 comes with Windows 11 and with an updated
+            Windows 10; the installer carries a bootstrapper for machines without it.
+
+            Built, smoke tested and measured on windows-latest by this repository's workflow.
