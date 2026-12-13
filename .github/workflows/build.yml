@@ -111,6 +111,55 @@ jobs:
             if (r.summary_grounded !== r.summary_points) { console.error('a summary line is not on the board'); process.exit(1); }
           "
 
+  lesson-model:
+    name: Lesson model (windows-latest)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Fetch llama.cpp
+        shell: pwsh
+        run: |
+          curl.exe -L -o llama.zip https://github.com/ggml-org/llama.cpp/releases/download/b13171/llama-b13171-bin-win-cpu-x64.zip
+          Expand-Archive llama.zip -DestinationPath llama
+          Get-ChildItem -Recurse llama -Filter llama-cli.exe | Select-Object -First 1 -ExpandProperty FullName
+
+      - name: Fetch the model
+        shell: pwsh
+        run: |
+          curl.exe -L -o model.gguf https://huggingface.co/openbmb/MiniCPM5-2B-GGUF/resolve/main/MiniCPM5-2B-Q4_K_M.gguf
+          "model bytes = {0}" -f (Get-Item model.gguf).Length
+
+      - name: Write the prompt
+        shell: pwsh
+        run: node scripts/lesson-prompt.mjs | Out-File -Encoding utf8 prompt.txt
+
+      - name: Generate a lesson
+        shell: pwsh
+        run: |
+          $exe = (Get-ChildItem -Recurse llama -Filter llama-cli.exe | Select-Object -First 1).FullName
+          $t0 = Get-Date
+          & $exe -m model.gguf -f prompt.txt -n 512 --temp 0.2 --top-p 0.9 --no-display-prompt -no-cnv 2>&1 | Out-File -Encoding utf8 out.txt
+          $secs = [math]::Round(((Get-Date) - $t0).TotalSeconds, 1)
+          "SECONDS=$secs" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          Get-Content out.txt -Tail 20
+
+      - name: Score the lesson
+        shell: pwsh
+        run: |
+          node scripts/lesson-llm-eval.mjs out.txt $env:SECONDS | Tee-Object -FilePath lesson-llm.json
+          echo '```json' >> $env:GITHUB_STEP_SUMMARY
+          Get-Content lesson-llm.json >> $env:GITHUB_STEP_SUMMARY
+          echo '```' >> $env:GITHUB_STEP_SUMMARY
+
   release:
     name: Publish the installers
     if: startsWith(github.ref, 'refs/tags/v')
