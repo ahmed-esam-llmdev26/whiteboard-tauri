@@ -149,7 +149,7 @@ jobs:
           & $exe --version 2>&1 | Out-File -Encoding utf8 version.txt
           Get-Content version.txt | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
           $t0 = Get-Date
-          & $exe -m model.gguf -f prompt.txt -n 768 --temp 0.2 --top-p 0.9 --no-display-prompt 2>&1 | Out-File -Encoding utf8 out.txt
+          & $exe -m model.gguf -f prompt.txt -n 2048 --temp 0.2 --top-p 0.9 --no-display-prompt 2>&1 | Out-File -Encoding utf8 out.txt
           $code = $LASTEXITCODE
           $secs = [math]::Round(((Get-Date) - $t0).TotalSeconds, 1)
           "SECONDS=$secs" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
