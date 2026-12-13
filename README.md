@@ -32,8 +32,7 @@ instead of carrying a browser inside it.
 **Ink.** Real pointer pressure, so a stroke thins where you press lighter. Three pen sizes, a
 highlighter, a stroke eraser, a laser pointer, sixteen colours. Ink to shape turns a rough
 drawing into a line, rectangle, triangle, diamond, ellipse or circle. A ruler gives you a
-straight edge you can drag and rotate. Select ink and press Text to convert handwriting with
-Windows Ink, offline.
+straight edge you can drag and rotate.
 
 **Objects.** Sticky notes in the eight Microsoft colours, text with bold, italic, size,
 bullets and alignment, eleven shapes, images, LaTeX equations, reaction stickers. Notes
@@ -95,7 +94,6 @@ same build runs in a tab and in the desktop window.
 | Job | How |
 | --- | --- |
 | Window and tray | `tauri.conf.json`, plus a tray menu with Show and Quit in `src-tauri/src/lib.rs` |
-| Handwriting to text | `recognize_ink` writes the strokes to a temp file and runs `ink-recognize.ps1` through PowerShell, which calls the Windows Ink recogniser. Offline |
 | Save an export | `save_file` opens the native save dialog, then writes the bytes the renderer hands it |
 | Copy the board as an image | `copy_image` decodes the PNG and puts it on the clipboard |
 | Print | `print_window` opens the WebView2 print dialog |
@@ -106,7 +104,7 @@ same build runs in a tab and in the desktop window.
 
 - builds the app with `tauri build`;
 - launches the built exe with `--smoke-test`, which runs the shell's own jobs without a person
-  in front of it: it checks the window exists, sends a stroke through the Windows Ink bridge,
+  in front of it: it checks the window exists, sends a stroke through the handwriting bridge,
   puts a PNG on the clipboard, and writes an export to a temp file. The job fails if any of
   them does not answer;
 - starts the app again to record installer size, startup time and memory.
