@@ -57,20 +57,24 @@ by the workflow in `.github/workflows/build.yml`. Nothing in this table is estim
 | --- | --- | --- |
 | What you download | 98 MB zip, 369 MB unpacked | 4.4 MB setup.exe, 5.4 MB MSI |
 | The app executable | 188.9 MB | 5.7 MB |
-| Window ready, cold start | 274 ms | 650 ms |
-| Memory, main process | 50.9 MB | 29.8 MB |
-| Memory, every process the app runs | <!--ALL_SET_ELECTRON--> | <!--ALL_SET_TAURI--> |
+| Window ready, cold start | 332 ms | 675 ms |
+| Memory, main process | 50.9 MB | 29.7 MB |
+| Memory, every process the app runs | not measurable in CI (1 process seen) | 315.6 MB across 7 processes |
 
 The memory rows come from the same script for both builds: it starts the exe, waits for the
 window, lets it settle for eight seconds, then sums the working set of every process the app
-runs. For Electron that is the main process plus its `Whiteboard.exe` children (renderer,
-GPU); for Tauri it is `whiteboard.exe` plus the `msedgewebview2.exe` processes. The second
-row is the one to compare.
+runs. For Tauri that works: `whiteboard.exe` plus the `msedgewebview2.exe` processes, seven
+in total. For Electron the script only ever saw the main process, so its total is not
+quoted rather than quoted wrong. That gap is the next thing to fix in the measurement, and
+until it is fixed the main-process row is the only memory figure that is like for like.
+
+Startup varied between runs: Tauri showed its window in 507, 650 and 675 ms across three
+runs, Electron in 274, 332 and 336 ms.
 
 Two things to read carefully:
 
-- **Startup went the wrong way.** Tauri took 650 ms to show a responsive window against
-  Electron's 274 ms, cold, on the same runner. Launching WebView2 for the first time is not
+- **Startup went the wrong way.** Tauri took 675 ms to show a responsive window against
+  Electron's 332 ms, cold, on the same runner. Launching WebView2 for the first time is not
   free and this build does nothing to warm it up.
 - **The size difference is the real win.** 4.4 MB against 98 MB, because the webview is
   already on the machine instead of inside the installer.
