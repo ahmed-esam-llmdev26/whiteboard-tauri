@@ -10,13 +10,15 @@ export function buildLessonPrompt(blocks) {
         .map((block, index) => `[${index + 1}] ${block.text.replace(/\s+/g, ' ').trim()}`)
         .join('\n');
 
-    return `You write a short lesson from a whiteboard. Use only the text below.
+    return `Reply with JSON only. No reasoning, no explanation, no markdown fences.
+You write a short lesson from a whiteboard. Use only the text below.
 Rules:
 - Every summary line must be copied or lightly reworded from the board text.
 - Every answer must appear word for word in the board text.
 - Five questions, each answerable from one line of the board.
-- Reply with JSON only, no explanation, in this shape:
+- Shape:
 {"summary":["line","line"],"questions":[{"question":"...","answer":"..."}]}
+Start your reply with { and end it with }. Nothing else.
 
 Board:
 ${board}
