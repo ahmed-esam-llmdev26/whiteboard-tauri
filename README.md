@@ -5,7 +5,7 @@
 <h1 align="center">Whiteboard (Tauri 2)</h1>
 
 <p align="center">
-  The same offline whiteboard, with a Rust shell and the system webview instead of a bundled Chromium.
+  An offline whiteboard for Windows with a Rust shell and the system webview, instead of a bundled Chromium.
 </p>
 
 <p align="center">
@@ -13,91 +13,122 @@
   <img alt="Tauri" src="https://img.shields.io/badge/Tauri-2-24c8db">
   <img alt="Rust" src="https://img.shields.io/badge/Rust-1.77%2B-b7410e">
   <img alt="React" src="https://img.shields.io/badge/React-18-149eca">
+  <img alt="Installer" src="https://img.shields.io/badge/installer-4.4%20MB-2f855a">
   <img alt="License" src="https://img.shields.io/badge/license-MIT-6b7280">
 </p>
 
 ![The app on a lesson board](docs/screenshots/hero.png)
 
-This is a port of [whiteboard-app](https://github.com/ahmed-esam-llmdev26/whiteboard-app) from
-Electron to Tauri 2. The drawing surface, the document model and every feature are the
-React app, unchanged. What changed is the shell: Rust owns the window, the tray, the file
-dialogs, the Windows Ink bridge and printing, and the UI runs in the WebView2 runtime that
-ships with Windows instead of a Chromium copy inside the installer.
+Microsoft retires the standalone Whiteboard apps in October 2026, and the web version wants
+an account and a connection. This is the desktop app without either. It is a port of
+[whiteboard-app](https://github.com/ahmed-esam-llmdev26/whiteboard-app) from Electron to
+Tauri 2: the React app is the same, the shell is Rust, and the UI runs in the WebView2
+runtime that already ships with Windows.
+
+## What it does
+
+**Ink.** Real pointer pressure, so a stroke thins where you press lighter. Three pen sizes,
+a highlighter, a stroke eraser, a laser pointer, sixteen colours. Ink to shape turns a rough
+drawing into a line, rectangle, triangle, diamond, ellipse or circle. A ruler gives you a
+straight edge you can drag and rotate.
+
+**Objects.** Sticky notes in the eight Microsoft colours, text with bold, italic, size,
+bullets and alignment, eleven shapes, images, LaTeX equations, reaction stickers. Notes
+shrink their text to fit. Objects rotate, lock, hide for staged reveals, and duplicate.
+
+**Selection.** Click, marquee, Ctrl+click, or a lasso around loose content, with snapping
+guides, resize handles, arrow-key nudging, align and distribute, and export of just the
+selection.
+
+**Presenting.** Staged reveals, step badges that renumber themselves, quiz cards with a
+hidden answer, lesson packs that run several boards in order, a timer with a chime, read
+aloud with the system voices, and board recording with the microphone.
+
+**Files.** A gallery with live thumbnails, search and sort; autosave; version history with
+30 snapshots and restore; export to PNG, transparent PNG, PDF and vector SVG; import PDF
+pages; paste from the clipboard; print the board.
 
 ## Electron and Tauri, measured
 
-Both shells were built and measured on the same machine: `windows-latest` on GitHub Actions,
-by the workflow in `.github/workflows/build.yml`. Nothing below is estimated.
+Both shells were built and measured on the same machine, `windows-latest` on GitHub Actions,
+by the workflow in `.github/workflows/build.yml`. Nothing in this table is estimated.
 
 | | Electron 33 | Tauri 2 (WebView2) |
 | --- | --- | --- |
 | What you download | 98 MB zip, 369 MB unpacked | 4.4 MB setup.exe, 5.4 MB MSI |
 | The app executable | 188.9 MB | 5.7 MB |
 | Window ready, cold start | 274 ms | 650 ms |
-| Main process working set | 50.9 MB | 29.8 MB |
-| WebView processes | not captured | 104.8 MB (msedgewebview2) |
+| Memory, main process | 50.9 MB | 29.8 MB |
+| Memory, every process the app runs | <!--ALL_SET_ELECTRON--> | <!--ALL_SET_TAURI--> |
 
-The size difference is the point: 4.4 MB against 98 MB, because Tauri uses the WebView2
-runtime that is already on the machine instead of shipping a Chromium copy.
+The memory rows come from the same script for both builds: it starts the exe, waits for the
+window, lets it settle for eight seconds, then sums the working set of every process the app
+runs. For Electron that is the main process plus its `Whiteboard.exe` children (renderer,
+GPU); for Tauri it is `whiteboard.exe` plus the `msedgewebview2.exe` processes. The second
+row is the one to compare.
 
-Two things worth reading carefully:
+Two things to read carefully:
 
 - **Startup went the wrong way.** Tauri took 650 ms to show a responsive window against
   Electron's 274 ms, cold, on the same runner. Launching WebView2 for the first time is not
-  free, and this build does nothing to warm it up.
-- **The memory rows are not directly comparable.** The measuring script sums the main
-  process and its child processes. For Electron it captured no children at all, so 50.9 MB
-  is only the main process; for Tauri it caught the WebView2 processes. Fixing that
-  accounting is the next thing to do before quoting a total.
+  free and this build does nothing to warm it up.
+- **The size difference is the real win.** 4.4 MB against 98 MB, because the webview is
+  already on the machine instead of inside the installer.
 
-Measured on the run for commit `d27b5bb`
-([run 49069348389](https://github.com/ahmed-esam-llmdev26/whiteboard-tauri/actions/runs/49069348389)).
+## Build it
 
+**In the cloud, with nothing installed.** Push a tag and the workflow builds both shells on
+`windows-latest`, measures them, and attaches the installers to a GitHub release:
 
-## What the Rust side does
+```bash
+git tag v0.3.0
+git push origin v0.3.0
+```
 
-| Job | How |
-| --- | --- |
-| Window and tray | `tauri.conf.json` plus a tray menu with Show and Quit in `src-tauri/src/lib.rs` |
-| Handwriting to text | `recognize_ink` writes the strokes to a temp file and runs `ink-recognize.ps1` through PowerShell, which calls the Windows Ink recogniser. Offline, nothing is sent anywhere |
-| Save an export | `save_file` opens the native save dialog, then writes the bytes the renderer hands it |
-| Copy the board as an image | `copy_image` decodes the PNG and puts it on the clipboard |
-| Print | `print_window` asks WebView2 for its print dialog |
-| Everything else | The renderer, which is the same code that runs in a browser |
+Every push to `main` runs the same build and measurement without the release step, so the
+numbers above can be reproduced from the Actions tab.
 
-The renderer never talks to Tauri directly. `src/desktop/bridge.ts` is the only place that
-knows a shell exists: it asks Electron first, then Tauri, then falls back to plain browser
-behaviour, so the same build runs in a tab, in Electron and in Tauri.
-
-## Build
+**On your machine.**
 
 ```bash
 npm install
-npm run tauri dev      # dev window against the Vite server
 npm run tauri build    # MSI and NSIS installers in src-tauri/target/release/bundle
+npm run tauri dev      # dev window against the Vite server
 ```
 
-You need Rust 1.77 or newer, the MSVC build tools, and WebView2 (present on Windows 11 and
-on up-to-date Windows 10). The installer embeds the WebView2 bootstrapper for machines that
-do not have it.
+You need Rust 1.77 or newer with the MSVC build tools, Node 20 or newer, and WebView2 (on
+Windows 11, and on Windows 10 that has kept up with updates). The installer embeds the
+WebView2 bootstrapper for machines that do not have it yet.
 
-The same build runs on GitHub Actions: `.github/workflows/build.yml` builds both shells on
-`windows-latest`, launches each one, and records size, startup time and memory.
+## How the shell is wired
 
-## Performance notes
+| Job | How |
+| --- | --- |
+| Window and tray | `tauri.conf.json`, plus a tray menu with Show and Quit in `src-tauri/src/lib.rs` |
+| Handwriting to text | `recognize_ink` writes the strokes to a temp file and runs `ink-recognize.ps1` through PowerShell, which calls the Windows Ink recogniser. Offline |
+| Save an export | `save_file` opens the native save dialog, then writes the bytes the renderer hands it |
+| Copy the board as an image | `copy_image` decodes the PNG and puts it on the clipboard |
+| Print | `print_window` opens the WebView2 print dialog |
+| Everything else | The renderer: the same code that runs in a browser |
 
-The renderer already holds a steady 60 fps while drawing on a board with 300 objects, so the
-reason to move to Tauri is size, memory and startup, not frame rate. Numbers for both are in
-the table above; nothing there is estimated.
+The renderer never talks to Tauri directly. `src/desktop/bridge.ts` is the only file that
+knows a shell exists: it asks Electron first, then Tauri, then falls back to plain browser
+behaviour, so one build runs in a tab, in Electron and in Tauri.
 
-Two things I tried and did not keep:
+## Status and limitations
 
-- Committing the settled part of a stroke into the cached scene and repainting only the tail.
-  It removes the growing per-frame cost of a long stroke, but on the machine I could measure
-  with (software rasterisation, no GPU) it came out about 20% slower in main-thread time, so
-  it is not in this build.
-- A separate overlay canvas for the stroke in progress. Uploading that canvas every frame cost
-  more than it saved.
+- **Handwriting to text is not tested on Windows.** The command, the script and the IPC path
+  are written and the project builds, but no one has run recognition with a real pen yet. It
+  reports "unavailable" instead of pretending when the recogniser cannot answer.
+- **Printing and the tray menu** are wired and compile; they have not been exercised on
+  Windows either.
+- **Recording is WebM.** MP4 would need a transcoder.
+- **Single user, offline.** No collaboration, no accounts, no network calls at runtime.
+- The renderer already holds 60 fps while drawing on a board with 300 objects, so the move to
+  Tauri is about size, memory and startup, not frame rate. An attempt to cache the settled
+  part of a stroke and repaint only its tail measured about 20% slower in main-thread time on
+  the machine I could measure with (software rasterisation, no GPU), so it is not in this
+  build.
 
 ## Layout
 
@@ -108,7 +139,8 @@ Two things I tried and did not keep:
 | `src-tauri/src/lib.rs` | Rust commands, tray, window setup |
 | `src-tauri/ink-recognize.ps1` | The Windows Ink bridge script |
 | `src-tauri/tauri.conf.json` | Window, bundle targets, resources, icons |
-| `.github/workflows/build.yml` | Builds and measures both shells on Windows |
+| `scripts/measure.ps1` | Size, startup and memory measurement used by the workflow |
+| `.github/workflows/build.yml` | Builds and measures both shells, publishes a release on a tag |
 | `desktop/` | The Electron shell, kept so the two can be compared side by side |
 
 ## License
