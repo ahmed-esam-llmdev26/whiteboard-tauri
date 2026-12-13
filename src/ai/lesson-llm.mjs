@@ -16,9 +16,8 @@ Rules:
 - Every summary line must be copied or lightly reworded from the board text.
 - Every answer must appear word for word in the board text.
 - Five questions, each answerable from one line of the board.
-- Shape:
-{"summary":["line","line"],"questions":[{"question":"...","answer":"..."}]}
-Start your reply with { and end it with }. Nothing else.
+- Write 4 to 6 summary lines and exactly 5 questions, using the board text itself as the content.
+- Fill every field with real board content. Never repeat these instructions back.
 
 Board:
 ${board}
@@ -28,7 +27,8 @@ JSON:`;
 
 /** Pulls the first JSON object out of whatever the model printed. */
 export function parseLessonJson(text) {
-    const start = text.indexOf('{');
+    const anchor = text.lastIndexOf('{"summary"');
+    const start = anchor >= 0 ? anchor : text.indexOf('{');
     const end = text.lastIndexOf('}');
     if (start < 0 || end <= start) return null;
     const slice = text.slice(start, end + 1);
